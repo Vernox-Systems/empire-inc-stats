@@ -4,6 +4,16 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      force_mode:
+        description: Rendering mode for manual verification
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - war
+          - peace
 
 permissions:
   contents: read
@@ -39,6 +49,7 @@ jobs:
       - name: Render live faction perks
         env:
           TORN_API_KEY: ${{ secrets.APIKey }}
+          FORCE_MODE: ${{ inputs.force_mode != 'auto' && inputs.force_mode || '' }}
         run: npm run render
 
       - name: Configure GitHub Pages

@@ -14,6 +14,10 @@ The public repository contains only code and artwork. The Torn key is read from 
 
 The scheduled workflow then runs every 15 minutes. GitHub schedules can occasionally start a few minutes late.
 
+Manual workflow runs include a `force_mode` choice for verification. Leave it on
+`auto` for production. Selecting `war` or `peace` affects only that one manual
+deployment; the next scheduled run returns to the state reported by Torn.
+
 ## URLs
 
 For a project repository named `REPOSITORY` owned by `OWNER`:
@@ -41,3 +45,9 @@ unset TORN_API_KEY
 ```
 
 `config/perk-overrides.json` converts Torn's upgrade names into recruiting-friendly labels and categories. Add an entry there if a live upgrade needs different wording.
+
+The peacetime renderer includes every active upgrade returned in the `peace`
+branches and expands from two to four columns as needed. Core administrative
+capacity and wartime branch details are intentionally excluded from the public
+recruiting graphic. When Torn reports `state: "war"`, the renderer replaces all
+upgrade values with the confidential war-mode panel.

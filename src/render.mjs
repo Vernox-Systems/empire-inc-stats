@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { activePeaceGroups, balanceGroups } from "./perks.mjs";
+import { activePeaceGroups, balanceGroups, chooseColumnCount } from "./perks.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WIDTH = 1036;
@@ -87,33 +87,47 @@ function headerIcon(x, y) {
   return `<path d="M${x} ${y} l9 -9 l9 9 l-9 9 z" fill="#d77bff" stroke="#ffbaff" stroke-width="1.5" filter="url(#soft)"/>`;
 }
 
-function renderColumn(groups, x, width) {
-  const maxItems = 7;
-  const flatCount = groups.reduce((sum, group) => sum + group.items.length, 0);
-  const hidden = Math.max(0, flatCount - maxItems);
-  let remaining = maxItems;
+function fitText(text, maxWidth, fontSize) {
+  const estimatedWidth = String(text).length * fontSize * 0.52;
+  return estimatedWidth > maxWidth
+    ? ` textLength="${Math.floor(maxWidth)}" lengthAdjust="spacingAndGlyphs"`
+    : "";
+}
+
+function renderColumn(groups, x, width, columnCount) {
+  const presets = {
+    2: { heading: 25, body: 23, row: 29, headingAdvance: 34, gap: 10, inset: 22 },
+    3: { heading: 20, body: 18, row: 23, headingAdvance: 28, gap: 7, inset: 17 },
+    4: { heading: 16, body: 14, row: 18, headingAdvance: 22, gap: 5, inset: 13 }
+  };
+  const preset = presets[columnCount] ?? presets[4];
+  const itemCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const nominalHeight = groups.length * (preset.headingAdvance + preset.gap) + itemCount * preset.row;
+  const scale = Math.min(1, 218 / Math.max(nominalHeight, 1));
+  const headingSize = Math.max(13, Math.floor(preset.heading * scale));
+  const bodySize = Math.max(12, Math.floor(preset.body * scale));
+  const row = Math.max(15, Math.floor(preset.row * scale));
+  const headingAdvance = Math.max(19, Math.floor(preset.headingAdvance * scale));
+  const gap = Math.max(3, Math.floor(preset.gap * scale));
+  const inset = preset.inset;
+  const effectSpace = Math.max(56, Math.min(85, width * 0.3));
+  const labelSpace = width - inset * 2 - effectSpace - 8;
   let y = 228;
   let body = "";
 
   for (const group of groups) {
-    if (remaining <= 0) break;
-    const items = group.items.slice(0, remaining);
-    if (!items.length) continue;
-    body += `${headerIcon(x + 18, y - 6)}
-      <text x="${x + 40}" y="${y}" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="25" font-weight="bold" letter-spacing=".8" fill="#dc79ff" filter="url(#soft)">${xml(group.name.toUpperCase())}</text>`;
-    y += 34;
-    for (const item of items) {
+    if (!group.items.length) continue;
+    const headingX = x + inset + (columnCount <= 3 ? 22 : 17);
+    body += `${headerIcon(x + inset, y - 6)}
+      <text x="${headingX}" y="${y}" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="${headingSize}" font-weight="bold" letter-spacing=".7" fill="#dc79ff" filter="url(#soft)"${fitText(group.name.toUpperCase(), width - (headingX - x) - inset, headingSize)}>${xml(group.name.toUpperCase())}</text>`;
+    y += headingAdvance;
+    for (const item of group.items) {
       body += `
-        <text x="${x + 22}" y="${y}" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="23" fill="#f1ecff">${xml(item.label)}</text>
-        <text x="${x + width - 18}" y="${y}" text-anchor="end" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="23" fill="#f1ecff">${xml(item.effect)}</text>`;
-      y += 29;
+        <text x="${x + inset}" y="${y}" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="${bodySize}" fill="#f1ecff"${fitText(item.label, labelSpace, bodySize)}>${xml(item.label)}</text>
+        <text x="${x + width - inset}" y="${y}" text-anchor="end" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="${bodySize}" fill="#f1ecff"${fitText(item.effect, effectSpace, bodySize)}>${xml(item.effect)}</text>`;
+      y += row;
     }
-    remaining -= items.length;
-    y += 10;
-  }
-
-  if (hidden > 0) {
-    body += `<text x="${x + 22}" y="${Math.min(y, 436)}" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="19" font-style="italic" fill="#bda9d3">+${hidden} more active benefits</text>`;
+    y += gap;
   }
   return body;
 }
@@ -121,15 +135,27 @@ function renderColumn(groups, x, width) {
 async function peaceOverlay(payload) {
   const groups = await activePeaceGroups(payload);
   if (!groups.length) throw new Error("No active peacetime upgrades were found.");
-  const [left, right] = balanceGroups(groups);
+  const columnCount = chooseColumnCount(groups);
+  const columns = balanceGroups(groups, columnCount);
+  const panelX = 38;
+  const panelWidth = 960;
+  const columnWidth = panelWidth / columnCount;
+  const dividers = Array.from({ length: columnCount - 1 }, (_, index) => {
+    const x = panelX + columnWidth * (index + 1);
+    return `<line x1="${x}" y1="194" x2="${x}" y2="458" stroke="#765080" stroke-width="2" stroke-opacity=".8"/>`;
+  }).join("\n");
+  const renderedColumns = columns.map((column, index) =>
+    renderColumn(column, panelX + columnWidth * index + 5, columnWidth - 10, columnCount)
+  ).join("\n");
+  const activeCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+  console.log(`Rendering ${activeCount} active peacetime upgrades in ${columnCount} columns.`);
   return `
   <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
     ${defs()}
     ${shell("PEACETIME LOADOUT")}
     <rect x="38" y="194" width="960" height="264" rx="4" fill="#05050c" fill-opacity=".77" stroke="#8a3cc5" stroke-opacity=".75" stroke-width="2"/>
-    <line x1="518" y1="194" x2="518" y2="458" stroke="#765080" stroke-width="2" stroke-opacity=".8"/>
-    ${renderColumn(left, 43, 470)}
-    ${renderColumn(right, 523, 470)}
+    ${dividers}
+    ${renderedColumns}
     <text x="518" y="489" text-anchor="middle" font-family="Nimbus Sans Narrow, DejaVu Sans, sans-serif" font-size="22" font-weight="bold" letter-spacing="2" fill="#58d9ff" filter="url(#soft)">LIVE FACTION DATA  •  UPDATED AUTOMATICALLY</text>
   </svg>`;
 }

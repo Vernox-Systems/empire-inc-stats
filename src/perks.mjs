@@ -45,7 +45,7 @@ export function effectFor(upgrade, custom = {}) {
     const unit = custom.unit || "";
     return `+${formatNumber(level)}${unit ? ` ${unit}` : ""}`;
   }
-  const match = ability.match(/(\d+(?:\.\d+)?)\s*(%|items?|hours?|minutes?)/i);
+  const match = ability.match(/(\d+(?:\.\d+)?)\s*(%|items?|hours?|minutes?|energy|nerve|points?)/i);
 
   if (!match) return `Lv ${level}`;
 
@@ -57,7 +57,10 @@ export function effectFor(upgrade, custom = {}) {
   if (unit === "%") return `${sign}${formatNumber(total)}%`;
   if (unit.startsWith("item")) return `${sign}${formatNumber(total)} ${total === 1 ? "Item" : "Items"}`;
   if (unit.startsWith("hour")) return `${sign}${formatNumber(total)} ${total === 1 ? "Hour" : "Hours"}`;
-  return `${sign}${formatNumber(total)} ${total === 1 ? "Minute" : "Minutes"}`;
+  if (unit.startsWith("minute")) return `${sign}${formatNumber(total)} ${total === 1 ? "Minute" : "Minutes"}`;
+  if (unit === "energy") return `${sign}${formatNumber(total)} Energy`;
+  if (unit === "nerve") return `${sign}${formatNumber(total)} Nerve`;
+  return `${sign}${formatNumber(total)} ${total === 1 ? "Point" : "Points"}`;
 }
 
 export async function activePeaceGroups(payload) {
@@ -87,12 +90,20 @@ export async function activePeaceGroups(payload) {
   return [...grouped.entries()].map(([name, items]) => ({ name, items }));
 }
 
-export function balanceGroups(groups) {
-  const columns = [[], []];
-  const weights = [0, 0];
+export function chooseColumnCount(groups) {
+  const weight = groups.reduce((sum, group) => sum + group.items.length + 1.35, 0);
+  return Math.max(2, Math.min(4, Math.ceil(weight / 8.5)));
+}
+
+export function balanceGroups(groups, columnCount = 2) {
+  if (!Number.isInteger(columnCount) || columnCount < 1) {
+    throw new Error("columnCount must be a positive integer.");
+  }
+  const columns = Array.from({ length: columnCount }, () => []);
+  const weights = Array(columnCount).fill(0);
 
   for (const group of groups) {
-    const index = weights[0] <= weights[1] ? 0 : 1;
+    const index = weights.indexOf(Math.min(...weights));
     columns[index].push(group);
     weights[index] += group.items.length + 1.35;
   }
