@@ -2,13 +2,13 @@
 
 This project reads Empire.Inc's current faction upgrades from Torn API v2, renders a branded PNG, and deploys it to GitHub Pages every 15 minutes.
 
-The public repository contains only code and artwork. The Torn key is read from the encrypted GitHub Actions secret named `TORN_API_KEY` and is sent to Torn in the `Authorization: ApiKey ...` request header. It is never written to the generated site.
+The public repository contains only code and artwork. The Torn key is read from the encrypted GitHub Actions secret named `APIKey` and is sent to Torn in the `Authorization: ApiKey ...` request header. It is never written to the generated site.
 
 ## One-time GitHub setup
 
 1. Create a dedicated Torn **Minimal Access** key whose faction position has **Faction API Access** permission.
 2. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
-3. Name it `TORN_API_KEY` and paste the dedicated key as its value.
+3. Name it `APIKey` and paste the dedicated key as its value.
 4. Open **Settings → Pages** and set **Source** to **GitHub Actions**.
 5. Open **Actions → Update faction perks image → Run workflow** for the first deployment.
 

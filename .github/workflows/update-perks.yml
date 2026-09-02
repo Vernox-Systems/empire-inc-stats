@@ -38,7 +38,7 @@ jobs:
 
       - name: Render live faction perks
         env:
-          TORN_API_KEY: ${{ secrets.TORN_API_KEY }}
+          TORN_API_KEY: ${{ secrets.APIKey }}
         run: npm run render
 
       - name: Configure GitHub Pages
