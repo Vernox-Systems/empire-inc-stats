@@ -5,6 +5,7 @@
   "defence": { "label": "Defense Gym Gains", "category": "Training" },
   "dexterity": { "label": "Dexterity Gym Gains", "category": "Training" },
   "excursion": { "label": "Overseas Item Capacity", "category": "Travel" },
+  "travel capacity": { "label": "Overseas Item Capacity", "category": "Travel", "effectFromLevel": true, "unit": "Items" },
   "travel items": { "label": "Overseas Item Capacity", "category": "Travel" },
   "medical cooldown": { "label": "Medical Cooldown", "category": "Other Active Specials" },
   "drug addiction": { "label": "Drug Addiction Gain", "category": "Other Active Specials" }

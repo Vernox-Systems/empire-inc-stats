@@ -3,13 +3,16 @@ import fs from "node:fs/promises";
 import test from "node:test";
 import { activePeaceGroups, effectFor } from "../src/perks.mjs";
 
-test("multiplies per-level percentage effects", () => {
-  assert.equal(effectFor({ ability: "Increases strength gym gains by 1%", level: 6 }), "+6%");
-  assert.equal(effectFor({ ability: "Reduces drug addiction gain by 2%", level: 5 }), "−10%");
+test("uses cumulative percentages returned by Torn", () => {
+  assert.equal(effectFor({ ability: "Increases strength gym gains by 6%", level: 6 }), "+6%");
+  assert.equal(effectFor({ ability: "Reduces drug addiction gain by 10%", level: 5 }), "−10%");
 });
 
-test("formats item capacity", () => {
-  assert.equal(effectFor({ ability: "Increases capacity by 1 item", level: 4 }), "+4 Items");
+test("can derive level-based effects such as travel capacity", () => {
+  assert.equal(effectFor(
+    { ability: "Increases maximum item capacity while travelling", level: 4 },
+    { effectFromLevel: true, unit: "Items" }
+  ), "+4 Items");
 });
 
 test("uses overrides for recruit-friendly labels", async () => {

@@ -38,15 +38,18 @@ function formatNumber(value) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, "");
 }
 
-export function effectFor(upgrade) {
+export function effectFor(upgrade, custom = {}) {
   const ability = String(upgrade.ability ?? "");
   const level = Number(upgrade.level) || 0;
+  if (custom.effectFromLevel) {
+    const unit = custom.unit || "";
+    return `+${formatNumber(level)}${unit ? ` ${unit}` : ""}`;
+  }
   const match = ability.match(/(\d+(?:\.\d+)?)\s*(%|items?|hours?|minutes?)/i);
 
   if (!match) return `Lv ${level}`;
 
-  const perLevel = Number(match[1]);
-  const total = perLevel * level;
+  const total = Number(match[1]);
   const unit = match[2].toLowerCase();
   const negative = /reduce|decrease|less|lower/i.test(ability);
   const sign = negative ? "−" : "+";
@@ -72,7 +75,7 @@ export async function activePeaceGroups(payload) {
       const category = custom?.category ?? titleCase(branch.name || "Other Active Specials");
       const item = {
         label: custom?.label ?? titleCase(upgrade.name),
-        effect: custom?.effect ?? effectFor(upgrade),
+        effect: custom?.effect ?? effectFor(upgrade, custom),
         level: Number(upgrade.level),
         source: upgrade
       };
