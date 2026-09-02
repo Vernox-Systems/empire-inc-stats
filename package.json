@@ -1,0 +1,18 @@
+{
+  "name": "empire-inc-faction-perks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "render": "node src/render.mjs",
+    "render:sample": "node src/render.mjs --input fixtures/peace.json",
+    "render:war": "node src/render.mjs --input fixtures/war.json",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "sharp": "0.34.3"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "state": "war",
+  "upgrades": {
+    "core": { "upgrades": [] },
+    "peace": [],
+    "war": [
+      {
+        "name": "Warfare",
+        "order": 1,
+        "multiplier": 1,
+        "upgrades": [
+          { "id": 99, "name": "Confidential", "ability": "Hidden during war", "level": 10, "cost": 0, "unlocked_at": 0 }
+        ]
+      }
+    ]
+  }
+}
