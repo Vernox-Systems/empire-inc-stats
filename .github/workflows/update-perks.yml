@@ -2,7 +2,8 @@ name: Update faction perks image
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Every 15 minutes, offset from the busiest top-of-hour periods.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       force_mode:
